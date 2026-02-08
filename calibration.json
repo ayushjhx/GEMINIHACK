@@ -1,0 +1,183 @@
+{
+  "description": "Camera calibration parameters for Delby Drive Dataset",
+  "note": "Applies to all 30 rosbag sessions. Intrinsics from calibration. Extrinsics translations from vehicle measurements, rotations estimated from LiDAR-camera alignment.",
+  "image_resolution": {
+    "width": 1280,
+    "height": 720
+  },
+  "lidar_frame": "rslidar",
+  "coordinate_conventions": {
+    "lidar": "X=forward, Y=left, Z=up",
+    "camera": "X=right, Y=down, Z=forward (OpenCV convention)"
+  },
+  "cameras": {
+    "front_camera": {
+      "topic": "/front_camera/image_raw",
+      "intrinsics": {
+        "fx": 829.6604,
+        "fy": 747.2446,
+        "cx": 641.0657,
+        "cy": 361.7818,
+        "K": [
+          [829.6604, 0.0, 641.0657],
+          [0.0, 747.2446, 361.7818],
+          [0.0, 0.0, 1.0]
+        ]
+      },
+      "extrinsics": {
+        "translation": [0.11, 1.15, 1.69],
+        "rotation": [
+          [0.0, -1.0, 0.0],
+          [0.0, 0.0, -1.0],
+          [1.0, 0.0, 0.0]
+        ],
+        "T_lidar_to_camera": [
+          [0.0, -1.0, 0.0, 0.11],
+          [0.0, 0.0, -1.0, 1.15],
+          [1.0, 0.0, 0.0, 1.69],
+          [0.0, 0.0, 0.0, 1.0]
+        ]
+      }
+    },
+    "frontleft_camera": {
+      "topic": "/frontleft_camera/image_raw",
+      "intrinsics": {
+        "fx": 891.6562,
+        "fy": 804.3993,
+        "cx": 634.1283,
+        "cy": 347.4449,
+        "K": [
+          [891.6562, 0.0, 634.1283],
+          [0.0, 804.3993, 347.4449],
+          [0.0, 0.0, 1.0]
+        ]
+      },
+      "extrinsics": {
+        "translation": [-0.09, 0.97, 1.69],
+        "rotation": [
+          [0.7071, -0.7071, 0.0],
+          [0.0, 0.0, -1.0],
+          [0.7071, 0.7071, 0.0]
+        ],
+        "T_lidar_to_camera": [
+          [0.7071, -0.7071, 0.0, -0.09],
+          [0.0, 0.0, -1.0, 0.97],
+          [0.7071, 0.7071, 0.0, 1.69],
+          [0.0, 0.0, 0.0, 1.0]
+        ]
+      }
+    },
+    "frontright_camera": {
+      "topic": "/frontright_camera/image_raw",
+      "intrinsics": {
+        "fx": 946.1521,
+        "fy": 851.3162,
+        "cx": 634.5300,
+        "cy": 344.6903,
+        "K": [
+          [946.1521, 0.0, 634.53],
+          [0.0, 851.3162, 344.6903],
+          [0.0, 0.0, 1.0]
+        ]
+      },
+      "extrinsics": {
+        "translation": [0.26, 0.93, 1.7],
+        "rotation": [
+          [-0.7071, -0.7071, 0.0],
+          [0.0, 0.0, -1.0],
+          [0.7071, -0.7071, 0.0]
+        ],
+        "T_lidar_to_camera": [
+          [-0.7071, -0.7071, 0.0, 0.26],
+          [0.0, 0.0, -1.0, 0.93],
+          [0.7071, -0.7071, 0.0, 1.7],
+          [0.0, 0.0, 0.0, 1.0]
+        ]
+      }
+    },
+    "back_camera": {
+      "topic": "/back_camera/image_raw",
+      "intrinsics": {
+        "fx": 801.3845,
+        "fy": 733.1943,
+        "cx": 630.0581,
+        "cy": 378.7098,
+        "K": [
+          [801.3845, 0.0, 630.0581],
+          [0.0, 733.1943, 378.7098],
+          [0.0, 0.0, 1.0]
+        ]
+      },
+      "extrinsics": {
+        "translation": [0.06, 0.62, 1.75],
+        "rotation": [
+          [0.0, 1.0, 0.0],
+          [0.0, 0.0, -1.0],
+          [-1.0, 0.0, 0.0]
+        ],
+        "T_lidar_to_camera": [
+          [0.0, 1.0, 0.0, 0.06],
+          [0.0, 0.0, -1.0, 0.62],
+          [-1.0, 0.0, 0.0, 1.75],
+          [0.0, 0.0, 0.0, 1.0]
+        ]
+      }
+    },
+    "backleft_camera": {
+      "topic": "/backleft_camera/image_raw",
+      "intrinsics": {
+        "fx": 908.6117,
+        "fy": 818.5844,
+        "cx": 629.5998,
+        "cy": 369.5542,
+        "K": [
+          [908.6117, 0.0, 629.5998],
+          [0.0, 818.5844, 369.5542],
+          [0.0, 0.0, 1.0]
+        ]
+      },
+      "extrinsics": {
+        "translation": [-0.18, 0.76, 1.69],
+        "rotation": [
+          [0.7071, 0.7071, 0.0],
+          [0.0, 0.0, -1.0],
+          [-0.7071, 0.7071, 0.0]
+        ],
+        "T_lidar_to_camera": [
+          [0.7071, 0.7071, 0.0, -0.18],
+          [0.0, 0.0, -1.0, 0.76],
+          [-0.7071, 0.7071, 0.0, 1.69],
+          [0.0, 0.0, 0.0, 1.0]
+        ]
+      }
+    },
+    "backright_camera": {
+      "topic": "/backright_camera/image_raw",
+      "intrinsics": {
+        "fx": 899.1618,
+        "fy": 811.5953,
+        "cx": 638.8653,
+        "cy": 348.0211,
+        "K": [
+          [899.1618, 0.0, 638.8653],
+          [0.0, 811.5953, 348.0211],
+          [0.0, 0.0, 1.0]
+        ]
+      },
+      "extrinsics": {
+        "translation": [0.25, 0.8, 1.7],
+        "rotation": [
+          [-0.7071, 0.7071, 0.0],
+          [0.0, 0.0, -1.0],
+          [-0.7071, -0.7071, 0.0]
+        ],
+        "T_lidar_to_camera": [
+          [-0.7071, 0.7071, 0.0, 0.25],
+          [0.0, 0.0, -1.0, 0.8],
+          [-0.7071, -0.7071, 0.0, 1.7],
+          [0.0, 0.0, 0.0, 1.0]
+        ]
+      }
+    }
+  }
+}

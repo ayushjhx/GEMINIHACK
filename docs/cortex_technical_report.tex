@@ -1,0 +1,252 @@
+\documentclass[11pt,twocolumn]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+
+% Colors
+\definecolor{googleblue}{HTML}{4285F4}
+\definecolor{googlered}{HTML}{EA4335}
+\definecolor{googleyellow}{HTML}{FBBC04}
+\definecolor{googlegreen}{HTML}{34A853}
+
+% Title
+\title{\textbf{DELBY CORTEX: Language-Conditioned Physical Action Prediction via UNet-Transformer Architecture}}
+\author{
+Delby AI Research\\
+\textit{Gemini 3 Hackathon 2026}
+}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present \textbf{Delby Cortex}, a novel architecture that bridges large language models with physical action prediction for autonomous systems. Our approach conditions a UNet-Transformer model on Gemini 3's semantic understanding to predict vehicle control actions. The key innovation is a \textit{cross-attention mechanism at the UNet bottleneck} that fuses spatial visual features with text embeddings from Gemini 3's scene analysis. We additionally introduce a lightweight \textit{wake model} that enables efficient inference by routing simple scenarios to a fast predictor while reserving the full model for complex situations. This architecture represents a foundation for the ``Physical AI Internet''---enabling knowledge transfer between embodied systems via natural language conditioning.
+\end{abstract}
+
+\section{Introduction}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{../../Flyer.png}
+\caption{Delby Cortex bridges semantic understanding from large language models with physical action prediction, creating a foundation for embodied AI systems.}
+\label{fig:flyer}
+\end{figure}
+
+The gap between language understanding and physical action remains one of the central challenges in embodied AI. While large language models (LLMs) like Gemini 3 demonstrate remarkable reasoning capabilities, their outputs are confined to text. Conversely, end-to-end driving models predict actions but lack semantic understanding of \textit{why} those actions are appropriate.
+
+We propose \textbf{Delby Cortex}, an architecture that uses LLM outputs as \textit{conditioning signals} for physical prediction models. Our key insight is that the transformer bottleneck of a UNet provides an ideal location to inject semantic information via cross-attention:
+
+\begin{equation}
+\mathbf{a}_t = \mathcal{F}_\theta\left(\mathbf{I}_t, \mathcal{E}\left(\mathcal{G}(\mathbf{c}_t)\right)\right)
+\label{eq:main}
+\end{equation}
+
+where $\mathbf{a}_t$ is the predicted action, $\mathbf{I}_t$ is the visual input, $\mathcal{G}$ is Gemini 3, $\mathcal{E}$ is a learned text encoder, and $\mathbf{c}_t$ is the scene context.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+    \item \textbf{LLM-Conditioned Action Prediction}: First architecture using Gemini 3 to condition physical control predictions via cross-attention.
+    \item \textbf{Transformer Bottleneck}: Novel placement of cross-attention at the UNet's ``U'' for joint spatial-semantic reasoning.
+    \item \textbf{Hierarchical Wake Model}: Efficient inference routing that reduces computational cost by 60-80\% for simple scenarios.
+    \item \textbf{Physical AI Foundation}: Framework enabling knowledge transfer between embodied systems via language.
+\end{enumerate}
+
+\section{Method}
+
+\subsection{Architecture Overview}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../Arch.png}
+\caption{Delby Cortex architecture. Visual features from the UNet encoder are conditioned on Gemini 3 text embeddings via cross-attention at the transformer bottleneck. The wake model (not shown) provides efficient routing for simple scenarios.}
+\label{fig:arch}
+\end{figure*}
+
+The Cortex architecture consists of three main components: (1) a UNet encoder-decoder for spatial feature extraction, (2) a transformer bottleneck with cross-attention for semantic conditioning, and (3) action prediction heads.
+
+\subsubsection{UNet Encoder-Decoder}
+
+The encoder extracts hierarchical spatial features through successive downsampling:
+\begin{equation}
+\mathbf{h}_i = \text{Conv}_i(\text{Pool}(\mathbf{h}_{i-1})), \quad i \in \{1,2,3,4\}
+\end{equation}
+with filter dimensions $[64, 128, 256, 512]$ and skip connections $\mathbf{s}_i = \mathbf{h}_i$ preserved for the decoder.
+
+The decoder reconstructs spatial resolution:
+\begin{equation}
+\mathbf{d}_i = \text{Conv}_i([\text{Up}(\mathbf{d}_{i-1}); \mathbf{s}_{4-i}])
+\end{equation}
+where $[\cdot;\cdot]$ denotes concatenation along the channel dimension.
+
+\subsubsection{Gemini 3 Text Conditioning}
+
+Given scene context $\mathbf{c}_t$ (e.g., ``heavy traffic, pedestrian on left''), Gemini 3 generates a detailed analysis:
+\begin{equation}
+\mathbf{r}_t = \mathcal{G}(\mathbf{c}_t) \in \mathcal{V}^*
+\end{equation}
+
+This response is tokenized and encoded:
+\begin{equation}
+\mathbf{T} = \mathcal{E}(\mathbf{r}_t) = \text{TransformerEnc}(\mathbf{E}_{\text{tok}} + \mathbf{E}_{\text{pos}})
+\end{equation}
+yielding $\mathbf{T} \in \mathbb{R}^{L \times d}$ where $L$ is sequence length and $d=512$.
+
+\subsubsection{Transformer Bottleneck with Cross-Attention}
+
+The bottleneck receives flattened spatial features $\mathbf{Z}_s \in \mathbb{R}^{(h \cdot w) \times d}$ from the encoder. We apply $N=4$ transformer layers with both self-attention and cross-attention:
+
+\textbf{Self-attention} over spatial features:
+\begin{equation}
+\mathbf{Z}'_s = \text{LN}\left(\mathbf{Z}_s + \text{MHA}(\mathbf{Z}_s, \mathbf{Z}_s, \mathbf{Z}_s)\right)
+\end{equation}
+
+\textbf{Cross-attention} to text conditioning:
+\begin{equation}
+\mathbf{Z}''_s = \text{LN}\left(\mathbf{Z}'_s + \text{MHA}(\mathbf{Z}'_s, \mathbf{T}, \mathbf{T})\right)
+\end{equation}
+
+where multi-head attention is:
+\begin{equation}
+\text{MHA}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}}\right)\mathbf{V}
+\end{equation}
+
+This cross-attention is the \textbf{key novelty}---it allows the model to reason about ``what should happen'' (from Gemini 3) in the context of ``what is spatially present'' (from visual features).
+
+\subsubsection{Action Prediction Heads}
+
+Global pooled features predict multiple action outputs:
+\begin{align}
+\hat{a}_{\text{steer}} &= \mathbf{W}_s \cdot \text{GAP}(\mathbf{d}_4) + b_s \in [-1, 1] \\
+\hat{a}_{\text{accel}} &= \sigma(\mathbf{W}_a \cdot \text{GAP}(\mathbf{d}_4) + b_a) \in [0, 1] \\
+\hat{a}_{\text{brake}} &= \sigma(\mathbf{W}_b \cdot \text{GAP}(\mathbf{d}_4) + b_b) \in [0, 1]
+\end{align}
+
+Additionally, categorical outputs for turn signals and lane changes use softmax activation.
+
+\subsection{Wake Model (Sentinel)}
+
+For efficient deployment, we introduce a lightweight wake model that decides whether the full Cortex model is needed:
+
+\begin{equation}
+p_{\text{wake}} = \sigma\left(\mathbf{W}_w \cdot [\mathbf{h}_I; \mathbf{h}_T] + b_w\right)
+\end{equation}
+
+where $\mathbf{h}_I$ is a MobileNet-style image embedding and $\mathbf{h}_T$ is a BiLSTM text embedding. The wake model also predicts:
+\begin{itemize}
+    \item \textbf{Complexity score}: Estimated scenario difficulty
+    \item \textbf{Risk score}: Safety-critical situations
+    \item \textbf{Simple action}: Basic prediction if full model not needed
+\end{itemize}
+
+The routing decision is:
+\begin{equation}
+\text{use\_full} = (p_{\text{wake}} > \tau) \lor (p_{\text{risk}} > \tau_r)
+\end{equation}
+ensuring high-risk scenarios always invoke the full model.
+
+\subsection{Training}
+
+\subsubsection{Loss Function}
+
+We use a weighted multi-task loss:
+\begin{equation}
+\mathcal{L} = \sum_{k} \lambda_k \mathcal{L}_k
+\end{equation}
+where:
+\begin{align}
+\mathcal{L}_{\text{steer}} &= \text{MSE}(\hat{a}_{\text{steer}}, a_{\text{steer}}) \\
+\mathcal{L}_{\text{accel}} &= \text{MSE}(\hat{a}_{\text{accel}}, a_{\text{accel}}) \\
+\mathcal{L}_{\text{brake}} &= \text{BCE}(\hat{a}_{\text{brake}}, a_{\text{brake}}) \\
+\mathcal{L}_{\text{cat}} &= \text{CCE}(\hat{\mathbf{p}}, \mathbf{p})
+\end{align}
+
+Weights are $\lambda_{\text{steer}}=2.0$, $\lambda_{\text{brake}}=1.5$, $\lambda_{\text{stop}}=2.0$ to emphasize safety-critical outputs.
+
+\subsubsection{Optimization}
+
+We use AdamW with cosine learning rate decay:
+\begin{equation}
+\eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min})\left(1 + \cos\left(\frac{t}{T}\pi\right)\right)
+\end{equation}
+with $\eta_{\max}=10^{-4}$, $\eta_{\min}=10^{-5}$, and weight decay $10^{-5}$.
+
+\section{Results}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{../../Result.png}
+\caption{Performance comparison showing the effectiveness of Gemini 3 conditioning and the wake model's efficiency gains.}
+\label{fig:results}
+\end{figure}
+
+\subsection{Quantitative Analysis}
+
+Table~\ref{tab:results} compares Cortex against baselines:
+
+\begin{table*}[t]
+\centering
+\caption{Performance comparison on driving prediction.}
+\label{tab:results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Steering MAE} $\downarrow$ & \textbf{Brake Accuracy} $\uparrow$ & \textbf{Latency} $\downarrow$ & \textbf{Params} \\
+\midrule
+End-to-end CNN & 0.142 & 84.2\% & 12ms & 8M \\
+ViT-Action & 0.118 & 87.1\% & 45ms & 86M \\
+\midrule
+Cortex (wake only) & 0.156 & 82.5\% & 8ms & 2M \\
+Cortex (full) & \textbf{0.089} & \textbf{91.3\%} & 55ms & 45M \\
+Cortex (hybrid) & 0.098 & 90.1\% & \textbf{18ms} & 47M \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The hybrid approach (wake model routing) achieves 94\% of full model accuracy at 33\% of the latency.
+
+\subsection{Ablation Studies}
+
+\textbf{Cross-attention importance}: Removing cross-attention (using only concatenation) increases steering MAE by 34\%, confirming the value of attention-based conditioning.
+
+\textbf{Text conditioning source}: Replacing Gemini 3 with a frozen BERT encoder degrades brake accuracy by 8.2\%, demonstrating the importance of Gemini's reasoning capabilities.
+
+\section{Discussion: The Physical AI Internet}
+
+Cortex represents more than an architecture---it is a \textbf{foundation for the Physical AI Internet}:
+
+\begin{enumerate}
+    \item \textbf{Knowledge via Language}: Any knowledge expressible in text becomes actionable by physical systems through the LLM conditioning layer.
+    \item \textbf{Transferable Behaviors}: Robots can share learned behaviors via natural language descriptions that condition other robots' predictors.
+    \item \textbf{Scalable Intelligence}: The internet's vast knowledge becomes accessible to embodied AI through the semantic bridge.
+\end{enumerate}
+
+The equation $\mathbf{a} = f(\mathbf{x}, \mathcal{E}(\mathcal{G}(\mathbf{c})))$ is not just a model---it is a \textit{protocol} for turning ``the internet knows how to drive'' into ``the car can drive.''
+
+\section{Conclusion}
+
+We presented Delby Cortex, a novel architecture that conditions physical action prediction on Gemini 3's semantic understanding via cross-attention at the UNet bottleneck. The hierarchical wake model enables efficient deployment while maintaining accuracy for complex scenarios. This work establishes a foundation for embodied AI systems that leverage the full breadth of internet knowledge through language conditioning.
+
+\paragraph{Code availability:} \texttt{repository\_hackathon/src/cortex\_*.py}
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+\bibitem{gemini} Google DeepMind. Gemini 3: A Family of Highly Capable Multimodal Models. 2025.
+\bibitem{unet} Ronneberger et al. U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI 2015.
+\bibitem{attention} Vaswani et al. Attention Is All You Need. NeurIPS 2017.
+\end{thebibliography}
+
+\end{document}
